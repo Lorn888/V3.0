@@ -5,24 +5,31 @@ let posterImages = []; // Array of {poster: "406", img: Image}
 function log(message) {
     console.log(message);
     const logDiv = document.getElementById("log");
-    logDiv.innerText += message + "\n";
+    if (logDiv) {
+        logDiv.innerText += message + "\n";
+    }
 }
 
 // Load poster mapping JSON
 async function loadPosterMapping() {
-    const res = await fetch("poster_mapping.json");
-    posterMapping = await res.json();
-    log(`Loaded poster mapping for ${Object.keys(posterMapping).length} posters`);
+    try {
+        const res = await fetch("./poster_mapping.json"); // Correct relative path
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+        posterMapping = await res.json();
+        log(`Loaded poster mapping for ${Object.keys(posterMapping).length} posters`);
+    } catch (err) {
+        log("Error loading poster_mapping.json: " + err);
+    }
 }
 
 // Load all poster images from thumbs folders
 async function loadPosterImages() {
     log("Loading poster images...");
-    const basePath = "dataset/";
+    const basePath = "./dataset/"; // Correct relative path
     for (const posterNumber of Object.keys(posterMapping)) {
         for (let i = 1; i <= 3; i++) { // 3 images per poster
             const img = new Image();
-            img.src = `${basePath}${posterNumber}/thumbs/${i}.jpg`; // Use thumbs folder
+            img.src = `${basePath}${posterNumber}/thumbs/${i}.jpg`;
             await new Promise(resolve => {
                 img.onload = resolve;
                 img.onerror = () => { log(`Failed to load image ${img.src}`); resolve(); };
@@ -49,7 +56,6 @@ function imageDifference(canvas1, img2) {
     const width = canvas1.width;
     const height = canvas1.height;
 
-    // Resize img2 to canvas1 size
     const tmpCanvas = document.createElement("canvas");
     tmpCanvas.width = width;
     tmpCanvas.height = height;
@@ -65,7 +71,7 @@ function imageDifference(canvas1, img2) {
         diff += Math.abs(data1[i+1] - data2[i+1]); // G
         diff += Math.abs(data1[i+2] - data2[i+2]); // B
     }
-    return diff / (width * height); // normalized difference
+    return diff / (width * height);
 }
 
 // Find closest poster
@@ -93,10 +99,12 @@ async function scanPoster(video) {
     if (posterNumber) {
         const box = posterMapping[posterNumber];
         log(`Poster Number: ${posterNumber}, Box: ${box}`);
-        document.getElementById("result").innerText = `Poster Number: ${posterNumber}\nBox: ${box}`;
+        const resultDiv = document.getElementById("result");
+        if (resultDiv) resultDiv.innerText = `Poster Number: ${posterNumber}\nBox: ${box}`;
     } else {
         log("No matching poster found");
-        document.getElementById("result").innerText = "No matching poster found.";
+        const resultDiv = document.getElementById("result");
+        if (resultDiv) resultDiv.innerText = "No matching poster found.";
     }
 }
 
@@ -106,6 +114,11 @@ async function init() {
     await loadPosterImages();
 
     const video = document.getElementById("video");
+
+    if (!video) {
+        log("Error: video element not found");
+        return;
+    }
 
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
         .then(stream => {
@@ -119,7 +132,8 @@ async function init() {
             alert("Camera access denied or not supported");
         });
 
-    document.getElementById("scanBtn").addEventListener("click", () => scanPoster(video));
+    const scanBtn = document.getElementById("scanBtn");
+    if (scanBtn) scanBtn.addEventListener("click", () => scanPoster(video));
 }
 
 // Start
