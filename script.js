@@ -13,7 +13,7 @@ function log(message) {
 // Load poster mapping JSON
 async function loadPosterMapping() {
     try {
-        const res = await fetch("./poster_mapping.json"); // Correct relative path
+        const res = await fetch("./poster_embeddings.json");
         if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
         posterMapping = await res.json();
         log(`Loaded poster mapping for ${Object.keys(posterMapping).length} posters`);
